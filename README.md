@@ -40,7 +40,7 @@ En la pestaña **Ajustes** de la app, cargá la URL `/exec`, el token y la fecha
 
 | Situación | Qué te dice |
 | --- | --- |
-| Sin historial | Que calibres: un peso con RIR 3–4. |
+| Sin historial | Que elijas un peso para el rango de reps dejando el RIR indicado. |
 | Todas las series llegaron al máximo del rango sin pasarte de RIR | Subir el incremento del ejercicio (columna `Incremento_kg`) y volver al mínimo del rango. |
 | Alguna serie no llegó al mínimo | Mantener el peso. |
 | Dos sesiones seguidas sin llegar al mínimo | Bajar ~10%. |
@@ -51,9 +51,11 @@ En la pestaña **Ajustes** de la app, cargá la URL `/exec`, el token y la fecha
 | 3 sesiones con el mismo peso sin mejorar | Te propone pirámide inversa o drop set para salir de la meseta. |
 | Cambio de rango de reps (p. ej. 8–12 → 6–8) | Calcula el peso nuevo a partir del 1RM estimado (Epley). |
 
-También suma 1 serie en las semanas 4 y 9 en los ejercicios con `Prioridad = si`, y en la semana 1 hace 1 serie menos. Después de la semana 12 arranca otro ciclo.
+También suma 1 serie en las semanas 4 y 9 en los ejercicios con `Prioridad = si`. Después de la semana 12 arranca otro ciclo.
 
 ## Editar el plan
+Cada día está armado en biseries y triseries: la columna `Grupo` (A, B, C, D) junta los ejercicios que se hacen seguidos, y `Descanso_s` es el descanso entre rondas. La cantidad de rondas sale de la columna `Series`.
+
 Todo sale de la hoja `Plan`: podés cambiar ejercicios, series, rangos, RIR, incrementos o el orden directamente en la planilla. La app lo levanta la próxima vez que abre.
 
 ## Otros detalles

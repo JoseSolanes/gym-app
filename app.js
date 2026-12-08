@@ -110,10 +110,9 @@ function renderExercises() {
   const banner = $('#phaseBanner');
   const ph = phaseOf(w).id;
   const bannerTxt = {
-    calibracion: 'Semana de calibración: buscá el peso de cada ejercicio con RIR 3–4 y anotalo.',
-    descarga: 'Descarga: mitad de series, mismo peso, lejos del fallo. Recuperar también es entrenar.',
-    fuerza: 'Bloque 2: en los básicos, serie top pesada (6–8) y series descendentes con más reps.',
-    intensificacion: 'Bloque 3: aislamiento al fallo, con drop set en la última serie.',
+    descarga: 'Descarga: menos rondas, mismo peso, lejos del fallo. Recuperar también es entrenar.',
+    fuerza: 'Bloque 2: en los básicos, serie top pesada (6–8) y después series descendentes con más reps.',
+    intensificacion: 'Bloque 3: aislamiento al fallo, con drop set en la última ronda.',
   }[ph];
   banner.textContent = bannerTxt || '';
   banner.classList.toggle('hidden', !bannerTxt);
@@ -124,34 +123,61 @@ function renderExercises() {
   }
   const draft = LS.get(draftKey(), {});
 
-  $('#exercises').innerHTML = items.map((it, i) => {
-    const ses = sessionsFor(state.history, it.Dia, it.Ejercicio);
-    const rec = recommend(it, ses, w);
-    const k = keyOf(it.Dia, it.Ejercicio);
-    const ult = rec.ultima
-      ? `Última (${rec.ultima.fecha.slice(5).split('-').reverse().join('/')}): ` +
-        rec.ultima.sets.map(s => `${fmt(s.peso)}×${s.reps}`).join(' · ')
-      : 'Sin registros todavía';
-    const rows = rec.sets.map((s, j) => {
-      const d = (draft[k] || [])[j] || {};
-      const label = { top: 'Top', backoff: 'Desc.', drop: 'Drop', normal: `S${j + 1}` }[s.tipo];
-      return `<div class="set ${s.tipo}" data-k="${encodeURIComponent(k)}" data-j="${j}" data-tipo="${s.tipo}">
-        <span class="slabel">${label}</span>
-        <input inputmode="decimal" class="in peso" placeholder="${s.peso == null ? 'kg' : fmt(s.peso)}" value="${d.peso ?? ''}" />
-        <input inputmode="numeric" class="in reps" placeholder="${s.reps}" value="${d.reps ?? ''}" />
-        <input inputmode="decimal" class="in rir" placeholder="RIR ${fmtRir(s.rir)}" value="${d.rir ?? ''}" />
+  // Agrupa en biseries / triseries según la columna Grupo (sin Grupo: cada ejercicio solo).
+  const groups = [];
+  items.forEach(it => {
+    const g = String(it.Grupo || `_${it.Orden}`);
+    let grp = groups.find(x => x.g === g);
+    if (!grp) groups.push((grp = { g, items: [] }));
+    grp.items.push(it);
+  });
+
+  const nombreGrupo = n => (n === 1 ? 'Ejercicio' : n === 2 ? 'Biserie' : n === 3 ? 'Triserie' : 'Circuito');
+  const short = s => s.replace(/\s*\(.*?\)/, '');
+
+  $('#exercises').innerHTML = groups.map((grp, gi) => {
+    const recs = grp.items.map(it => {
+      const rec = recommend(it, sessionsFor(state.history, it.Dia, it.Ejercicio), w);
+      return { it, rec, k: keyOf(it.Dia, it.Ejercicio) };
+    });
+    const rondas = Math.max(...recs.map(r => r.rec.sets.length));
+    const desc = Number(grp.items[0].Descanso_s) || 90;
+    const letra = /^_/.test(grp.g) ? gi + 1 : grp.g;
+
+    const info = recs.map(({ it, rec }, i) => {
+      const ult = rec.ultima
+        ? `Última: ${rec.ultima.sets.map(s => `${fmt(s.peso)}×${s.reps}`).join(' · ')}`
+        : 'Sin registros todavía';
+      return `<div class="ex estado-${rec.estado}">
+        <div class="chead"><h3>${letra}${i + 1}. ${it.Ejercicio}</h3>${rec.tecnica ? `<span class="pill">${rec.tecnica}</span>` : ''}</div>
+        <div class="obj">${rec.min}–${rec.max} reps · RIR ${fmtRir(rec.rir)}</div>
+        <div class="msg">${rec.mensaje}</div>
+        <div class="last muted">${ult}</div>
       </div>`;
     }).join('');
-    return `<article class="card estado-${rec.estado}">
-      <div class="chead">
-        <h3>${i + 1}. ${it.Ejercicio}</h3>
-        ${rec.tecnica ? `<span class="pill">${rec.tecnica}</span>` : ''}
-      </div>
-      <div class="obj">${rec.sets.length} series · ${rec.min}–${rec.max} reps · RIR ${fmtRir(rec.rir)}</div>
-      <div class="msg">${rec.mensaje}</div>
-      <div class="last muted">${ult}</div>
+
+    let rondasHtml = '';
+    for (let j = 0; j < rondas; j++) {
+      const filas = recs.map(({ it, rec, k }, i) => {
+        const s = rec.sets[j];
+        if (!s) return '';
+        const d = (draft[k] || [])[j] || {};
+        const tag = { top: ' · top', backoff: ' · desc.', drop: ' · drop' }[s.tipo] || '';
+        return `<div class="set ${s.tipo}" data-k="${encodeURIComponent(k)}" data-j="${j}" data-tipo="${s.tipo}">
+          <span class="slabel">${letra}${i + 1}<small>${short(it.Ejercicio).slice(0, 14)}${tag}</small></span>
+          <input inputmode="decimal" class="in peso" placeholder="${s.peso == null ? 'kg' : fmt(s.peso)}" value="${d.peso ?? ''}" />
+          <input inputmode="numeric" class="in reps" placeholder="${s.reps}" value="${d.reps ?? ''}" />
+          <input inputmode="decimal" class="in rir" placeholder="RIR ${fmtRir(s.rir)}" value="${d.rir ?? ''}" />
+        </div>`;
+      }).join('');
+      rondasHtml += `<div class="ronda"><div class="rtit">Ronda ${j + 1}</div>${filas}</div>`;
+    }
+
+    return `<article class="card">
+      <div class="gtit">${nombreGrupo(grp.items.length)} ${letra} · ${rondas} rondas · descanso ${desc} s entre rondas</div>
+      ${info}
       <div class="sethead"><span></span><span>kg</span><span>reps</span><span>RIR</span></div>
-      ${rows}
+      ${rondasHtml}
     </article>`;
   }).join('');
 }

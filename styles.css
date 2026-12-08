@@ -70,3 +70,18 @@ main { padding: 0 12px 140px; max-width: 640px; margin: 0 auto; }
 .bottom button.active { color: var(--accent); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom));
   background: #e9edf2; color: #111; padding: 10px 14px; border-radius: 10px; font-size: 14px; z-index: 9; max-width: 90%; }
+
+/* Biseries / triseries */
+.gtit { font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.ex { border-left: 3px solid var(--line); padding: 2px 0 6px 10px; margin-bottom: 8px; }
+.ex.estado-subir { border-left-color: var(--up); }
+.ex.estado-bajar { border-left-color: var(--down); }
+.ex.estado-ajuste, .ex.estado-calibrar { border-left-color: var(--warn); }
+.ex.estado-descarga { border-left-color: var(--accent); }
+.ex .msg { margin: 4px 0 2px; }
+.ronda { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.rtit { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.set { grid-template-columns: 88px 1fr 1fr 1fr; }
+.sethead { grid-template-columns: 88px 1fr 1fr 1fr; }
+.slabel { display: flex; flex-direction: column; font-weight: 700; color: var(--text); line-height: 1.15; }
+.slabel small { font-weight: 400; color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

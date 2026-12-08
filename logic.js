@@ -20,7 +20,6 @@ export function cycleWeek(week) {
 
 export function phaseOf(week) {
   const w = cycleWeek(week);
-  if (w === 1) return { id: 'calibracion', nombre: 'Calibración' };
   if (w <= 4) return { id: 'acumulacion', nombre: 'Bloque 1 · Acumulación' };
   if (w === 5 || w === 10) return { id: 'descarga', nombre: 'Descarga' };
   if (w <= 9) return { id: 'fuerza', nombre: 'Bloque 2 · Hipertrofia y fuerza' };
@@ -77,9 +76,8 @@ function targets(item, week) {
   let max = Number(item.RepsMax);
   let rir = baseRir;
 
-  if (ph === 'calibracion') { series = Math.max(1, series - 1); rir = baseRir == null ? null : baseRir + 1.5; }
   if (ph === 'acumulacion') {
-    if (w === 2 && rir != null) rir += 0.5;
+    if (w <= 2 && rir != null) rir += 0.5;
     if (w === 4) { if (item.Prioridad === 'si') series += 1; if (rir != null) rir = Math.max(0, rir - 0.5); }
   }
   if (ph === 'descarga') { series = Math.ceil(series / 2); rir = baseRir == null ? null : 4; }
@@ -115,7 +113,7 @@ export function recommend(item, sessions, week) {
   if (!last) {
     out.sets = plain(null);
     out.estado = 'calibrar';
-    out.mensaje = `Sin historial: elegí un peso con el que hagas ${t.max} reps con RIR 3–4 y anotalo.`;
+    out.mensaje = `Primera vez: elegí un peso con el que llegues a ${t.min}–${t.max} reps dejando ${String(t.rir ?? 2).replace(".", ",")} en reserva.`;
     return out;
   }
 
