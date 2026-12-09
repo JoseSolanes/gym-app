@@ -58,6 +58,11 @@ Cada día está armado en biseries y triseries: la columna `Grupo` (A, B, C, D) 
 
 Todo sale de la hoja `Plan`: podés cambiar ejercicios, series, rangos, RIR, incrementos o el orden directamente en la planilla. La app lo levanta la próxima vez que abre.
 
+## Perfiles y entrada en calor
+- Al abrir la app pregunta quién entrena (**Pepe** o **Pastelito**). Cada uno ve su historial y sus sugerencias. Para cambiar de perfil, tocá el nombre arriba a la derecha.
+- Las filas del historial anteriores a los perfiles se asignan a Pepe.
+- La entrada en calor de cada día está en `warmup.js`. Los ítems marcados `rehab` (hombro e isquio) solo se muestran en el perfil de Pepe.
+
 ## Otros detalles
 - **Sin señal en el gimnasio:** la sesión queda guardada en el teléfono y se sube sola cuando vuelve la conexión.
 - **Si escribís en un campo y cambiás de pantalla**, lo que cargaste no se pierde: queda guardado como borrador.

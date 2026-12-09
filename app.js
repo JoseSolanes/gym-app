@@ -1,3 +1,4 @@
+import { WARMUP } from './warmup.js';
 import { DIAS, clean, weekOf, cycleWeek, phaseOf, sessionsFor, recommend, bestE1rm, keyOf } from './logic.js';
 
 const LS = {
@@ -11,7 +12,13 @@ const state = {
   history: LS.get('history', []),
   pending: LS.get('pending', []),
   day: null,
+  user: sessionStorage.getItem('user'),
+  users: [{ n: 'Pepe', rehab: true, foto: 'img/pepe.jpg' }, { n: 'Pastelito', rehab: false, foto: 'img/pastelito.jpg' }],
 };
+
+// Las filas viejas sin usuario son de Pepe.
+const userHist = () => state.history.filter(h => (h.Usuario || 'Pepe') === state.user);
+const userInfo = () => state.users.find(u => u.n === state.user) || { n: state.user, rehab: false };
 
 const $ = s => document.querySelector(s);
 const todayIso = () => {
@@ -85,10 +92,13 @@ function currentWeek() {
 }
 
 function render() {
+  renderProfile();
+  if (!state.user) return;
   const w = currentWeek();
   const ph = phaseOf(w);
   $('#weekInfo').textContent = `Semana ${cycleWeek(w)} · ${ph.nombre}`;
   renderTabs();
+  renderWarmup();
   renderExercises();
   renderHistory();
 }
@@ -102,7 +112,7 @@ function renderTabs() {
     `<button class="${d === state.day ? 'active' : ''}" data-day="${d}">${d.slice(0, 3)}</button>`).join('');
 }
 
-function draftKey() { return `draft|${todayIso()}|${state.day}`; }
+function draftKey() { return `draft|${state.user}|${todayIso()}|${state.day}`; }
 
 function renderExercises() {
   const w = currentWeek();
@@ -137,7 +147,7 @@ function renderExercises() {
 
   $('#exercises').innerHTML = groups.map((grp, gi) => {
     const recs = grp.items.map(it => {
-      const rec = recommend(it, sessionsFor(state.history, it.Dia, it.Ejercicio), w);
+      const rec = recommend(it, sessionsFor(userHist(), it.Dia, it.Ejercicio), w);
       return { it, rec, k: keyOf(it.Dia, it.Ejercicio) };
     });
     const rondas = Math.max(...recs.map(r => r.rec.sets.length));
@@ -208,14 +218,14 @@ async function saveSession() {
       if (!s || !s.reps) return;
       const peso = s.peso !== '' ? Number(s.peso) : Number(s.ph) || 0;
       entries.push({ fecha, semana: w, dia, ejercicio, serie: ++n, tipo: s.tipo, peso, reps: Number(s.reps),
-        rir: s.rir === '' ? '' : Number(s.rir), sesionId });
+        rir: s.rir === '' ? '' : Number(s.rir), sesionId, usuario: state.user });
     });
   });
   if (!entries.length) { toast('Cargá al menos las reps de una serie.'); return; }
 
   // Se agrega al historial local de inmediato.
   state.history.push(...entries.map(e => ({ Fecha: e.fecha, Semana: e.semana, Dia: e.dia, Ejercicio: e.ejercicio,
-    Serie: e.serie, Tipo_serie: e.tipo, Peso_kg: e.peso, Reps: e.reps, RIR: e.rir, SesionId: e.sesionId })));
+    Serie: e.serie, Tipo_serie: e.tipo, Peso_kg: e.peso, Reps: e.reps, RIR: e.rir, SesionId: e.sesionId, Usuario: e.usuario })));
   LS.set('history', state.history);
   localStorage.removeItem(draftKey());
 
@@ -231,6 +241,38 @@ async function saveSession() {
     toast('Sin conexión: quedó guardada y se sube cuando vuelva la señal.');
   }
   render();
+}
+
+/* ---------- Perfiles ---------- */
+function renderProfile() {
+  $('#profile').classList.toggle('hidden', !!state.user);
+  const u = userInfo();
+  $('#userBtn').innerHTML = state.user ? `${u.foto ? `<img src="${u.foto}" alt="">` : ''}<span>${state.user}</span>` : '';
+  $('#profileBtns').innerHTML = state.users.map(x =>
+    `<button class="pcard" data-user="${x.n}"><img src="${x.foto}" alt="${x.n}"><span>${x.n}</span></button>`).join('');
+}
+
+/* ---------- Entrada en calor ---------- */
+function wuKey() { return `wu|${state.user}|${todayIso()}|${state.day}`; }
+
+function renderWarmup() {
+  const rehab = userInfo().rehab;
+  const done = LS.get(wuKey(), {});
+  const bloques = (WARMUP[state.day] || [])
+    .map(b => ({ ...b, items: b.items.filter(i => rehab || !i.rehab) }))
+    .filter(b => b.items.length);
+  const total = bloques.reduce((a, b) => a + b.items.length, 0);
+  const hechos = Object.values(done).filter(Boolean).length;
+  const abierto = LS.get('wuOpen', true);
+  $('#warmup').innerHTML = `<details class="card wu" ${abierto ? 'open' : ''}>
+    <summary><span class="gtit">Entrada en calor · 12–18 min</span><span class="muted wucount">${hechos}/${total}</span></summary>
+    ${bloques.map(b => `<div class="wub"><div class="rtit">${b.t}</div>
+      ${b.items.map(i => {
+        const id = `${b.t}|${i.n}`;
+        return `<label class="wui"><input type="checkbox" data-wu="${encodeURIComponent(id)}" ${done[id] ? 'checked' : ''}/>
+          <span>${i.n}${i.rehab ? ' <small class="rehab">rehab</small>' : ''}</span><b>${i.d}</b></label>`;
+      }).join('')}</div>`).join('')}
+  </details>`;
 }
 
 /* ---------- Historial ---------- */
@@ -250,7 +292,7 @@ function drawHistory() {
   const v = $('#histSelect').value;
   if (!v) { $('#histChart').innerHTML = ''; $('#histList').innerHTML = '<p class="muted pad">Sin datos.</p>'; return; }
   const [dia, ej] = decodeURIComponent(v).split('|');
-  const ses = sessionsFor(state.history, dia, ej);
+  const ses = sessionsFor(userHist(), dia, ej);
   if (!ses.length) { $('#histChart').innerHTML = ''; $('#histList').innerHTML = '<p class="muted pad">Todavía no registraste este ejercicio.</p>'; return; }
 
   const pts = ses.slice().reverse().map(s => ({ x: s.fecha, y: bestE1rm(s) }));
@@ -328,6 +370,30 @@ $('#cfgSave').addEventListener('click', async () => {
   } catch (e) {
     $('#cfgMsg').textContent = 'No se pudo conectar: revisá la URL y el token.';
   }
+});
+
+$('#warmup').addEventListener('change', e => {
+  const id = e.target.dataset.wu;
+  if (!id) return;
+  const done = LS.get(wuKey(), {});
+  done[decodeURIComponent(id)] = e.target.checked;
+  LS.set(wuKey(), done);
+  renderWarmup();
+});
+$('#warmup').addEventListener('toggle', e => LS.set('wuOpen', e.target.open), true);
+
+$('#profileBtns').addEventListener('click', e => {
+  const u = e.target.closest('[data-user]')?.dataset.user;
+  if (!u) return;
+  state.user = u;
+  sessionStorage.setItem('user', u);
+  render();
+});
+$('#userBtn').addEventListener('click', () => {
+  if (LS.get(draftKey(), null)) LS.set(draftKey(), collectDraft());
+  state.user = null;
+  sessionStorage.removeItem('user');
+  render();
 });
 
 window.addEventListener('online', load);

@@ -17,13 +17,17 @@
       <div class="title">Gym</div>
       <div id="weekInfo" class="sub">—</div>
     </div>
-    <div id="sync" class="sync" title="Estado de sincronización"></div>
+    <div class="topr">
+      <button id="userBtn" class="userbtn" title="Cambiar de perfil"></button>
+      <div id="sync" class="sync" title="Estado de sincronización"></div>
+    </div>
   </header>
 
   <main>
     <section id="view-hoy" class="view active">
       <nav id="dayTabs" class="tabs"></nav>
       <div id="phaseBanner" class="banner hidden"></div>
+      <div id="warmup"></div>
       <div id="exercises"></div>
       <button id="saveBtn" class="primary big">Guardar sesión</button>
     </section>
@@ -54,6 +58,13 @@
     <button data-view="historial">Historial</button>
     <button data-view="ajustes">Ajustes</button>
   </nav>
+
+  <div id="profile" class="profile hidden">
+    <div class="pbox">
+      <div class="title">¿Quién entrena?</div>
+      <div id="profileBtns"></div>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
   <script type="module" src="app.js"></script>
